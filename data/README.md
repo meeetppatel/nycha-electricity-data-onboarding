@@ -19,4 +19,5 @@ https://data.cityofnewyork.us/resource/jr24-e7cr.csv?$where=service_end_date%20%
 ```
 
 **Expected tie-out:** 51,854 rows · 1,374,104,258.56 kWh · $226,136,812.49.
+SHA-256 of the file used: `db1f468f41f1b518851eb189576690474a4356a1febaf82ef46c57c4e81fadb1`.
 The source is refreshed periodically, so a later pull may differ slightly.

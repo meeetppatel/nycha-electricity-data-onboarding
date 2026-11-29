@@ -7,11 +7,11 @@ A self-directed work sample on public data. I treated the NYC Housing Authority 
 | | |
 |---|---|
 | **Clean 2024 total** | 1,119,058,278 kWh and $185,971,268 across 379 sites (2,366 meters) |
-| **Reconciliation** | Raw to clean ties to the kWh and the dollar; every check cell reads 0 |
-| **Biggest issue** | 14.6% of kWh comes from estimated meter reads; 149 meters were estimated on every 2024 bill |
+| **Reconciliation** | Computational tie-out of the source export: raw to clean ties to the kWh and the dollar under the documented steps; every check cell reads 0 (not verified against utility invoices) |
+| **Biggest issue** | 14.6% of kWh comes from estimated meter reads; for 149 meters, every observed 2024 bill was marked estimated |
 | **Built with** | Excel Power Query (Group By, Merge, custom columns, parameter), COUNTIFS / SUMIFS |
 
-**Start here:** [customer memo (PDF)](docs/NYCHA_CY2024_customer_memo.pdf) · **Workbook:** [download (21 MB)](workbook/NYCHA_electricity_CY2024_work_sample.xlsx) · **Power Query code:** [`queries/`](queries/) · **Source data:** [NYC Open Data jr24-e7cr](https://catalog.data.gov/dataset/electric-consumption-and-cost-2010-may-2025)
+**Start here:** [customer memo (PDF)](docs/NYCHA_CY2024_customer_memo.pdf) · **Definitions and limits:** [VALIDATION.md](docs/VALIDATION.md) · **Workbook:** [download (21 MB)](workbook/NYCHA_electricity_CY2024_work_sample.xlsx) · **Power Query code:** [`queries/`](queries/) · **Source data:** [NYC Open Data jr24-e7cr](https://catalog.data.gov/dataset/electric-consumption-and-cost-2010-may-2025)
 
 ---
 
@@ -42,10 +42,10 @@ Load & type  ->  Find the grain  ->  Flag issues  ->  Clean  ->  Calendarize  ->
 
 | # | Issue | Size (2024) | Treatment |
 |---|---|---|---|
-| 1 | Estimated reads never replaced by actuals | 14.6% of kWh; 149 meters estimated all year (5.2%) | Kept as reported, flagged; actual reads requested |
+| 1 | Estimated reads never replaced by actuals | 14.6% of kWh; 149 meters with every observed 2024 bill estimated (5.2%; 101 of them cover the full year) | Kept as reported, flagged; customer asked whether actual reads exist |
 | 2 | Demand-only meter rows (kW, no kWh) | 17,900 rows; no kWh effect | 17,093 paired and their cost merged into the energy meter (same bill and building, same last 6 digits) |
-| 3 | Energy charged but no kWh recorded | 220 bills, 60 meters; ~4.35M kWh implied (0.4%) | Filled from charges / typical $/kWh, flagged; source bills requested |
-| 4 | Same meter and period billed twice (Jan-Feb 2025 batch) | 108 pairs; 31 conflicting | Empty rows dropped; conflicts keep the later bill (-112,557 kWh, -$6,205) |
+| 3 | Energy charged but no kWh recorded | 223 flagged; 220 bills (60 meters) after 3 invalid periods; ~4.35M kWh imputed (0.39%; 4.06M-4.57M range) | Imputed from charges ÷ median $/kWh, flagged as an estimate; source bills requested |
+| 4 | Same meter and period billed twice (Jan-Feb 2025 batch) | 108 pairs, each on two different bill IDs; 31 conflicting | Empty rows dropped; conflicts keep the later bill as an assumed rebill (-112,557 kWh, -$6,205; alternatives differ by under 0.01%); customer asked to confirm |
 | 5 | Overlapping billing periods | 21 pairs, ~0.09% of kWh | Kept, disclosed as immaterial |
 | 6 | Partial-year meters | 257 meters under 300 days (1.5% of kWh) | Reported per site, not gap-filled |
 | 7 | Invalid periods (days <= 0 or > 45) | 8 rows, 0 kWh | Excluded |
@@ -54,7 +54,7 @@ Load & type  ->  Find the grain  ->  Flag issues  ->  Clean  ->  Calendarize  ->
 
 ![Issues log](screenshots/04_issues_log.png)
 
-**Plot twist:** calendarizing barely moves the annual total (+0.34% vs grouping by revenue month), but it moves up to 13.2M kWh between months. May is 17.7% higher once bills are split by days. Annual reports would never notice; monthly or quarterly reports would be wrong.
+**Plot twist:** calendarizing barely moves the annual total (+0.34% vs grouping by revenue month), but it moves up to 13.2M kWh between months: May is 17.7% higher once bills are split by days. Both figures compare the same raw pull before cleaning, and day-weighting assumes even usage within each bill, so the monthly numbers are an allocation estimate, not measured monthly usage. Annual reports would barely notice; monthly or quarterly ones would.
 
 ## Reconciliation
 
@@ -63,10 +63,10 @@ Load & type  ->  Find the grain  ->  Flag issues  ->  Clean  ->  Calendarize  ->
 | Raw 2024, calendarized | 1,114,820,684 | 185,977,473 |
 | less: duplicate rows dropped | -112,557 | -6,205 |
 | demand-only cost moved to energy rows | 0 | 0 (net) |
-| plus: implied kWh on bills with no kWh recorded | +4,350,151 | 0 |
+| plus: imputed kWh on bills with energy charges but no kWh (estimate) | +4,350,151 | 0 |
 | **Clean 2024** | **1,119,058,278** | **185,971,268** |
 
-Every check cell in the workbook reads 0: expected vs calendarized totals, raw calendarization vs prorated formulas, and clean activity vs kept plus filled rows.
+Of the clean total, 1,114,708,127 kWh is observed (as reported by the utility) and 4,350,151 kWh is imputed. Every check cell in the workbook reads 0: expected vs calendarized totals, raw calendarization vs prorated formulas, and clean activity vs kept plus filled rows. This is a tie-out of the export, not an audit of the utility's billing; see [VALIDATION.md](docs/VALIDATION.md).
 
 ![Reconciliation tab with check cells at 0](screenshots/03_reconciliation_checks.png)
 
@@ -118,6 +118,7 @@ Then open the workbook, go to **Data > Get Data (Power Query) > Launch Power Que
 
 ```
 docs/NYCHA_CY2024_customer_memo.pdf   customer-facing memo (start here)
+docs/VALIDATION.md                    definitions, checks, sensitivity and limits
 queries/*.pq                          Power Query M for all five queries
 scripts/nycha_profile.py              profiling script: tie-out, grain, issue sizes, monthly calendarization
 screenshots/                          Power Query steps, reconciliation checks, issues log
